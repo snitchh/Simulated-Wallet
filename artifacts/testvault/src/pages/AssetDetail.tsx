@@ -1,24 +1,39 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Link, useParams } from "wouter";
 import { motion } from "framer-motion";
 import { ChevronLeft, ArrowUpRight, ArrowDownLeft, ArrowLeftRight } from "lucide-react";
 import { AreaChart, Area, ResponsiveContainer, YAxis, Tooltip } from "recharts";
 import { AppShell } from "@/components/AppShell";
 import { AssetIcon } from "@/components/AssetIcon";
-import { assets, Asset } from "@/data/mockData";
+import { useGetWallet } from "@workspace/api-client-react";
 
 export function AssetDetail() {
   const params = useParams();
-  const asset = assets.find(a => a.id === params.id) as Asset;
+  const { data: wallet, isLoading } = useGetWallet();
   const [activeTab, setActiveTab] = useState<"chart" | "transactions">("chart");
 
-  if (!asset) return (
-    <AppShell>
-      <div className="flex items-center justify-center h-full">
-        <p className="text-muted-foreground">Asset not found.</p>
-      </div>
-    </AppShell>
-  );
+  const asset = wallet?.assets.find((a) => a.id === params.id);
+  const transactions = wallet?.transactions.filter((t) => t.assetId === asset?.id) || [];
+
+  if (isLoading || !wallet || !asset) {
+    return (
+      <AppShell hideNav={true}>
+        <div className="flex flex-col h-full bg-background animate-pulse">
+          <header className="px-4 py-4 flex items-center gap-3">
+            <div className="w-10 h-10 bg-secondary rounded-full" />
+            <div className="h-6 bg-secondary rounded w-32" />
+          </header>
+          <section className="px-5 pt-4 pb-6">
+            <div className="h-10 bg-secondary rounded-lg w-40 mb-4" />
+            <div className="h-20 bg-secondary rounded-2xl" />
+          </section>
+          <section className="px-5 h-[250px]">
+            <div className="h-full bg-secondary rounded-xl" />
+          </section>
+        </div>
+      </AppShell>
+    );
+  }
 
   const formatCurrency = (val: number) => {
     return new Intl.NumberFormat("en-US", {
@@ -141,7 +156,7 @@ export function AssetDetail() {
                 animate={{ opacity: 1 }}
                 className="flex flex-col gap-4 pt-2"
               >
-                {asset.transactions.map((tx) => (
+                {transactions.map((tx) => (
                   <div key={tx.id} className="flex items-center gap-3 p-3 rounded-xl bg-card border border-border/40">
                     <div className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center text-foreground flex-shrink-0">
                       {tx.type === 'receive' && <ArrowDownLeft size={20} className="text-green-500" />}

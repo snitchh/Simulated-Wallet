@@ -1,12 +1,27 @@
-import React from "react";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
 import { LineChart, Line, ResponsiveContainer, YAxis } from "recharts";
 import { AppShell } from "@/components/AppShell";
 import { AssetIcon } from "@/components/AssetIcon";
-import { assets } from "@/data/mockData";
+import { useGetWallet } from "@workspace/api-client-react";
 
 export function Assets() {
+  const { data: wallet, isLoading } = useGetWallet();
+
+  if (isLoading || !wallet) {
+    return (
+      <AppShell>
+        <div className="flex flex-col min-h-full px-5 pt-8 animate-pulse">
+          <div className="h-10 bg-secondary rounded-lg w-32 mb-6" />
+          <div className="space-y-4">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="h-20 bg-secondary rounded-2xl" />
+            ))}
+          </div>
+        </div>
+      </AppShell>
+    );
+  }
   const formatCurrency = (val: number) => {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
@@ -29,7 +44,7 @@ export function Assets() {
         </header>
 
         <div className="flex flex-col gap-4 pb-8">
-          {assets.map((asset, index) => (
+          {wallet.assets.map((asset, index) => (
             <motion.div
               key={asset.id}
               initial={{ opacity: 0, y: 10 }}

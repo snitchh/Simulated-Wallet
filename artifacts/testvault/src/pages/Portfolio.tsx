@@ -1,23 +1,26 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "wouter";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { ArrowUpRight, ArrowDownLeft, User } from "lucide-react";
 import { AreaChart, Area, ResponsiveContainer, YAxis } from "recharts";
 import { AppShell } from "@/components/AppShell";
 import { AssetIcon } from "@/components/AssetIcon";
-import { portfolioSummary, assets } from "@/data/mockData";
+import { useGetWallet } from "@workspace/api-client-react";
 
 export function Portfolio() {
+  const { data: wallet, isLoading } = useGetWallet();
   const [displayValue, setDisplayValue] = useState(0);
 
   useEffect(() => {
+    if (!wallet) return;
+    
     // Animate the portfolio value count up
     const duration = 1000;
     const steps = 30;
     const stepTime = Math.abs(Math.floor(duration / steps));
     let currentStep = 0;
     
-    const target = portfolioSummary.totalUsd;
+    const target = wallet.portfolio.totalUsd;
     
     const timer = setInterval(() => {
       currentStep += 1;
@@ -33,7 +36,34 @@ export function Portfolio() {
     }, stepTime);
     
     return () => clearInterval(timer);
-  }, []);
+  }, [wallet]);
+
+  if (isLoading || !wallet) {
+    return (
+      <AppShell>
+        <div className="flex flex-col min-h-full animate-pulse">
+          <header className="px-5 pt-6 pb-2">
+            <div className="h-8 bg-secondary rounded-lg w-40 mb-2" />
+          </header>
+          <section className="px-5 pt-4 pb-6">
+            <div className="h-4 bg-secondary rounded w-24 mb-2" />
+            <div className="h-12 bg-secondary rounded-lg w-48 mb-4" />
+          </section>
+          <section className="h-[180px] w-full mb-8 px-5">
+            <div className="h-full bg-secondary rounded-xl" />
+          </section>
+          <section className="px-5 pb-6">
+            <div className="h-6 bg-secondary rounded w-32 mb-4" />
+            <div className="space-y-3">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="h-16 bg-secondary rounded-2xl" />
+              ))}
+            </div>
+          </section>
+        </div>
+      </AppShell>
+    );
+  }
 
   const formatCurrency = (val: number) => {
     return new Intl.NumberFormat("en-US", {
@@ -44,7 +74,7 @@ export function Portfolio() {
     }).format(val);
   };
 
-  const isPositive = portfolioSummary.change24hPct >= 0;
+  const isPositive = wallet.portfolio.change24hPct >= 0;
 
   return (
     <AppShell>
@@ -83,8 +113,8 @@ export function Portfolio() {
           <div className="flex items-center gap-2 mt-2">
             <div className={`flex items-center gap-1 text-sm font-medium px-2 py-1 rounded-md ${isPositive ? 'text-green-500 bg-green-500/10' : 'text-red-500 bg-red-500/10'}`}>
               {isPositive ? <ArrowUpRight size={14} /> : <ArrowDownLeft size={14} />}
-              <span data-testid="text-portfolio-change-usd">{Math.abs(portfolioSummary.change24hUsd).toLocaleString("en-US", { style: "currency", currency: "USD" })}</span>
-              <span>({Math.abs(portfolioSummary.change24hPct).toFixed(2)}%)</span>
+              <span data-testid="text-portfolio-change-usd">{Math.abs(wallet.portfolio.change24hUsd).toLocaleString("en-US", { style: "currency", currency: "USD" })}</span>
+              <span>({Math.abs(wallet.portfolio.change24hPct).toFixed(2)}%)</span>
             </div>
             <span className="text-xs text-muted-foreground">Today</span>
           </div>
@@ -109,7 +139,7 @@ export function Portfolio() {
         {/* Chart */}
         <section className="h-[180px] w-full mb-8 relative px-2">
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={portfolioSummary.chartData}>
+            <AreaChart data={wallet.portfolio.chartData}>
               <defs>
                 <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3} />
@@ -140,7 +170,7 @@ export function Portfolio() {
           </div>
           
           <div className="flex flex-col gap-3">
-            {assets.map((asset, index) => (
+            {wallet.assets.map((asset, index) => (
               <motion.div
                 key={asset.id}
                 initial={{ opacity: 0, x: -10 }}

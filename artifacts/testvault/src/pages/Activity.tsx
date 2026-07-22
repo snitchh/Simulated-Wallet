@@ -1,15 +1,37 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowUpRight, ArrowDownLeft, ArrowLeftRight } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { useGetWallet } from "@workspace/api-client-react";
 import { allTransactions } from "@/data/mockData";
 
 type FilterType = "all" | "receive" | "send" | "swap";
 
 export function Activity() {
+  const { data: wallet, isLoading } = useGetWallet();
   const [filter, setFilter] = useState<FilterType>("all");
 
-  const filteredTxs = allTransactions.filter(tx => 
+  if (isLoading || !wallet) {
+    return (
+      <AppShell>
+        <div className="flex flex-col min-h-full px-5 pt-8 animate-pulse">
+          <div className="h-10 bg-secondary rounded-lg w-32 mb-6" />
+          <div className="flex gap-2 mb-6">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="h-10 bg-secondary rounded-full w-24" />
+            ))}
+          </div>
+          <div className="space-y-4">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="h-16 bg-secondary rounded-2xl" />
+            ))}
+          </div>
+        </div>
+      </AppShell>
+    );
+  }
+
+  const filteredTxs = wallet.transactions.filter((tx) =>
     filter === "all" ? true : tx.type === filter
   );
 

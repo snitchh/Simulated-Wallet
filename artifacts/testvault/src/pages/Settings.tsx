@@ -1,9 +1,13 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { AppShell } from "@/components/AppShell";
-import { Shield, Info, RefreshCw, Smartphone } from "lucide-react";
+import { Shield, Info, RefreshCw, Smartphone, LogOut, User } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
+import { useGetWallet } from "@workspace/api-client-react";
 
 export function Settings() {
+  const { user, logout } = useAuth();
+  const { data: wallet, isLoading } = useGetWallet();
   const [autoUpdate, setAutoUpdate] = useState(true);
   const [showBanner, setShowBanner] = useState(true);
   const [toastMessage, setToastMessage] = useState("");
@@ -12,6 +16,21 @@ export function Settings() {
     setToastMessage("Simulation data reset");
     setTimeout(() => setToastMessage(""), 2000);
   };
+
+  if (isLoading || !wallet) {
+    return (
+      <AppShell>
+        <div className="flex flex-col min-h-full px-5 pt-8 pb-10 animate-pulse">
+          <div className="h-10 bg-secondary rounded-lg w-32 mb-6" />
+          <div className="space-y-8">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-32 bg-secondary rounded-2xl" />
+            ))}
+          </div>
+        </div>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell>
@@ -26,6 +45,35 @@ export function Settings() {
         </header>
 
         <div className="flex flex-col gap-8">
+          
+          {/* Account Section */}
+          <section>
+            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3 px-1">Account</h3>
+            <div className="bg-card border border-border rounded-2xl overflow-hidden divide-y divide-border">
+              <div className="p-4 flex items-center gap-3">
+                <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center text-foreground">
+                  <User size={16} />
+                </div>
+                <div className="flex-1 flex flex-col">
+                  <span className="font-medium">Email</span>
+                  <span className="text-xs text-muted-foreground">{user?.email}</span>
+                </div>
+              </div>
+              <button
+                onClick={logout}
+                className="w-full p-4 flex items-center gap-3 text-left hover:bg-secondary/50 transition-colors"
+                data-testid="button-logout"
+              >
+                <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center text-foreground">
+                  <LogOut size={16} />
+                </div>
+                <div className="flex flex-col">
+                  <span className="font-medium">Sign Out</span>
+                  <span className="text-xs text-muted-foreground">Return to login</span>
+                </div>
+              </button>
+            </div>
+          </section>
           
           {/* Demo Box */}
           <section className="bg-primary/10 border border-primary/20 rounded-2xl p-5 relative overflow-hidden">
@@ -48,6 +96,17 @@ export function Settings() {
           <section>
             <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3 px-1">Simulation</h3>
             <div className="bg-card border border-border rounded-2xl overflow-hidden divide-y divide-border">
+              <div className="p-4 flex items-center justify-between">
+                <div className="flex flex-col">
+                  <span className="font-medium">Show price changes</span>
+                  <span className="text-xs text-muted-foreground">
+                    {wallet.settings.showPriceChanges ? "Enabled by admin" : "Disabled by admin"}
+                  </span>
+                </div>
+                <div className={`w-12 h-6 rounded-full relative ${wallet.settings.showPriceChanges ? 'bg-primary' : 'bg-secondary'}`}>
+                  <div className={`w-5 h-5 bg-white rounded-full absolute top-0.5 transition-transform ${wallet.settings.showPriceChanges ? 'translate-x-6' : 'translate-x-0.5'}`} />
+                </div>
+              </div>
               <div className="p-4 flex items-center justify-between">
                 <div className="flex flex-col">
                   <span className="font-medium">Auto-update prices</span>
