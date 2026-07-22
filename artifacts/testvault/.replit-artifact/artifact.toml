@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/"
+title = "TestVault"
+version = "1.0.0"
+id = "artifacts/testvault"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 25988
+
+[services.development]
+run = "pnpm --filter @workspace/testvault run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/testvault", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/testvault/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "25988"
+BASE_PATH = "/"
